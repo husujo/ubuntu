@@ -33,7 +33,10 @@ alias sudo='sudo '
 alias v='vim'
 alias svim='sudo vim'
 alias sshls='ssh-add -l'
-repeat() { local n=$1; shift; for ((i=1; i<=n; i++)); do "$@"; done; }
+alias rmrf="rm -rf"
+
+repeat() { local n=$1 i; shift; for ((i=1; i<=n; i++)); do "$@"; done; }
+retry() { local n=$1 d=$2 i; shift 2; for ((i=0; i<n; i++)); do "$@" && return 0; sleep "$d"; done; return 1; }
 
 
 # use single or double quotes for pasting in multi line, and ctrl x ctrl e for huge input text
@@ -153,6 +156,8 @@ alias gaa='git add -A'
 alias gcm='git commit -m'
 alias gcma='git commit --amend --no-edit'
 alias gch='git checkout'
+alias gsw='git switch'
+alias gmain='git fetch -q origin main:main && git switch -d main'
 alias gfa='git fetch --all'
 alias gspp='git stash && git pull && git stash pop'
 alias gpush='git push'
