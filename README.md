@@ -37,9 +37,15 @@ sudo ufw enable
 
 ## global dotfiles
 ```
-# global inputrc
-grep -qF '"\C-H":"\C-W"' /etc/inputrc || echo '"\C-H":"\C-W"' | sudo tee -a /etc/inputrc # ctrl+backspace will delete word
-grep -qF 'set completion-ignore-case On' /etc/inputrc || echo 'set completion-ignore-case On' | sudo tee -a /etc/inputrc # case insensitive tab completion
+# helper
+addline() { grep -qF "$1" "$2" || echo "$1" | sudo tee -a "$2"; }
+
+# global bashrc: set system ps1 host coloring (brown)
+addline "export HOSTCOLOR='01;38;2;119;72;40'" "/etc/bash.bashrc"
+
+# global inputrc: ctrl+backspace to delete word, case insensitive tab completion
+addline '"\C-H":"\C-W"' "/etc/inputrc"
+addline 'set completion-ignore-case On' "/etc/inputrc"
 
 URL="https://raw.githubusercontent.com/husujo/ubuntu/main"
 sudo curl -fsSLo /etc/vim/vimrc.local "$URL/vimrc.local"
@@ -90,7 +96,11 @@ curl -sL "https://raw.githubusercontent.com/husujo/ubuntu/main/gnome-settings.sh
 
 ## local dotfiles
 ```
-grep -qF 'eval "$(direnv hook bash)"' ~/.bashrc || echo 'eval "$(direnv hook bash)"' >> ~/.bashrc
+# helper
+addline() { grep -qF "$1" "$2" || echo "$1" >> "$2"; }
+
+addline 'eval "$(direnv hook bash)"' "$HOME/.bashrc"
+
 
 # vscodium keybindings
 curl -fsSLo ~/.config/VSCodium/User/keybindings.json "https://raw.githubusercontent.com/husujo/ubuntu/main/vscodium-keybindings.json?v=1"
