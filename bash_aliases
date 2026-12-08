@@ -434,8 +434,6 @@ alias nodemodules='find . -name "node_modules" -type d -prune'
 
 # qpdf --password="$password" --decrypt "$input_pdf" --replace-input
 
-# PS1='${debian_chroot:+($debian_chroot)}\[\033[01;32m\]\u\[\033[00m\]:\[\033[01;34m\]\w$(__git_ps1 "\[\033[00m\]:\[\033[01;33m\]%s")\[\033[00m\]\$ '
-
 
 
 # sudo -u postgres psql -p 54327
@@ -461,7 +459,13 @@ alias nodemodules='find . -name "node_modules" -type d -prune'
 
 # CREATE EXTENSION IF NOT EXISTS pg_stat_statements;
 
-
+#GIT_PS1_DESCRIBE_STYLE=branch
+#ps1_ch='${debian_chroot:+($debian_chroot)}'
+#ps1_usr='\[\033[01;32m\]$(u="\u"; ((${#PWD} > 50)) && u=${u:0:1}; echo "$u")\[\033[00m\]'
+#ps1_host='\[\033[${HOSTCOLOR}m\]@$(h="\h"; ((${#PWD} > 50)) && h=${h:0:1}; echo "$h")\[\033[00m\]'
+#ps1_dir='\[\033[01;34m\]\w\[\033[00m\]'
+#ps1_git='$(__git_ps1 ":\[\033[01;38;2;255;255;0m\]%s\[\033[00m\]")'
+#PS1="${ps1_ch}${ps1_usr}${ps1_host}:${ps1_dir}${ps1_git}"'\$ '
 
 
 
