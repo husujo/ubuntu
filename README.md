@@ -171,6 +171,7 @@ flatpak install -y flathub com.github.tchx84.Flatseal
 flatpak install -y flathub com.mattjakeman.ExtensionManager
 flatpak install -y flathub net.nokyan.Resources
 flatpak install -y flathub com.system76.Popsicle
+flatpak install -y flathub com.yubico.yubioath
 ```
 ```
 flatpak install -y flathub net.ankiweb.Anki
@@ -205,7 +206,7 @@ sudo snap install gimp
 sudo snap install godot-4
 sudo snap install blender --classic
 sudo snap install foliate
-sudo snap install yubioath-desktop
+# sudo snap install yubioath-desktop # old
 sudo snap install libreoffice
 sudo snap install visualboyadvance-m
 sudo snap install desmume-emulator
