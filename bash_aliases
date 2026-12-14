@@ -434,6 +434,10 @@ alias nodemodules='find . -name "node_modules" -type d -prune'
 # qpdf --password="$password" --decrypt "$input_pdf" --replace-input
 
 
+alias xprastart="xpra start :100 --daemon=yes --clipboard=yes --file-transfer=no --open-files=no --open-url=no --printing=no --speaker=disabled --microphone=disabled --av-sync=no --webcam=no --mdns=no 2>&1 | cat"
+alias xprastop="XPRA_SOCKET_TIMEOUT=0 xpra stop :100"
+alias rexpra='xprastop ; xprastart'
+
 
 # sudo -u postgres psql -p 54327
 # CREATE DATABASE <database>;
