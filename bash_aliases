@@ -10,12 +10,9 @@ alias kbon="sudo meestic -m Static MsiBlue"
 alias battery="acpitool"
 alias gputop="radeontop -b 03:00.0"
 
-# apt
-alias sapt='sudo apt'
-alias sai='sudo apt install'
-alias saup='sudo apt update'
-alias saupg='sudo apt upgrade'
-alias reapt='sudo apt update && sudo apt upgrade && sudo apt autoremove'
+# apt 
+alias needreboot='[ -f /var/run/reboot-required ] && cat /var/run/reboot-required || echo "No reboot required"'
+alias reapt='sudo apt update && sudo apt upgrade && sudo apt autoremove && needreboot'
 
 # misc
 alias regrub='sudo update-grub'
@@ -123,10 +120,12 @@ tk() {
   for n in $names; do tmux kill-session -t "=$n"; done
 }
 tat() {
-  local name="${1:-$(tls | tmuxfzf --select-1)}"
+  local name="${1}"
+  [ -z "$name" ] && name=$(tls | tmuxfzf --select-1)
   [ -z "$name" ] && return
-  [ -z "$TMUX" ] && { tmux new -As "$name"; return; }
-  tmux new -ds "$name" 2>/dev/null
+  shift
+  [ -z "$TMUX" ] && { tmux new -As "$name" "$@"; return; }
+  tmux new -ds "$name" "$@" 2>/dev/null
   tmux switch-client -t "=$name"
 }
 tmux_session_list() {
