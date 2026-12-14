@@ -237,10 +237,12 @@ sudo usermod -aG nordvpn $USER
 ## protonvpn
 ```
 # https://protonvpn.com/support/official-linux-vpn-ubuntu/
-# below instructions for v1.0.8
-wget https://repo.protonvpn.com/debian/dists/stable/main/binary-all/protonvpn-stable-release_1.0.8_all.deb
-sudo dpkg -i ./protonvpn-stable-release_1.0.8_all.deb && sudo apt update
-echo "0b14e71586b22e498eb20926c48c7b434b751149b1f2af9902ef1cfe6b03e180 protonvpn-stable-release_1.0.8_all.deb" | sha256sum --check -
+# below instructions for v1.0.10
+
+wget https://repo.protonvpn.com/debian/dists/stable/main/binary-all/protonvpn-stable-release_1.0.10_all.deb
+echo "c8a9fffb4ebdd63db08ce7f11c9b0ac394064ae6a210feb9ab63a0f7d8d060a7 protonvpn-stable-release_1.0.10_all.deb" | sha256sum --check -
+sudo dpkg -i ./protonvpn-stable-release_1.0.10_all.deb && sudo apt update
+
 sudo apt install -y proton-vpn-gnome-desktop proton-vpn-cli
 ```
 
