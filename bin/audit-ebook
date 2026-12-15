@@ -1,25 +1,31 @@
 #!/usr/bin/env bash
-# Static MOBI/EPUB audit. Never opens the ebook in a reader; extraction only runs inside Bubblewrap.
+# Static MOBI/EPUB/PDF audit. Never opens the file in a reader; extraction and PDF parsers run inside Bubblewrap.
 
 set -uo pipefail
 umask 077
 
-clone="git clone git@github.com:kevinhendricks/KindleUnpack.git"
 max=$((1 << 30)) # EPUB uncompressed size cap, larger is treated as a zip bomb
 
-usage="Usage: audit-ebook [--report REPORT.md] [--no-extract] FILE.mobi|FILE.epub
+# Third-party tools, pinned and downloaded once to the cache
+cache=${XDG_CACHE_HOME:-$HOME/.cache}/audit-ebook
+ku_repo=https://github.com/kevinhendricks/KindleUnpack.git
+ku_commit=bf0ca6ece4e73494625e7950be3e259b6260774c
+ds_url=https://raw.githubusercontent.com/DidierStevens/DidierStevensSuite/6ed6567ae89e11ebea82d3673b6461b1378d986a
+declare -A ds_sha=(
+  [pdfid.py]=e958a01f1c2596470f27d3c308061b85d7059ff476a58d74f1957a71b4f1248f
+  [pdf-parser.py]=a9fa2faa25e88ab0293543d14aa168ff21fc9fd25a0a8ad657b0dad3171214ac
+)
+
+usage="Usage: audit-ebook [--report REPORT.md] FILE.mobi|FILE.epub|FILE.pdf
 
   --report FILE.md   report path (default: FILE-audit.md)
-  --no-extract       static checks only, skip extraction
   -h, --help         show this help
 
-Environment:
-  KINDLEUNPACK_DIR   path to the cloned KindleUnpack repo, for MOBI extraction
-                     $clone"
+KindleUnpack (MOBI) and pdfid/pdf-parser (PDF) are pinned and downloaded to $cache"
 
 die() { printf '%s\n' "$1" >&2; exit "${2:-1}"; }
 
-input="" report="" extract=1
+input="" report=""
 
 while (($#)); do
   case "$1" in
@@ -27,7 +33,6 @@ while (($#)); do
       (($# < 2)) && die "Missing argument for --report" 2
       report=$2
       shift ;;
-    --no-extract) extract=0 ;;
     -h|--help) echo "$usage"; exit ;;
     -*) die "Unknown option: $1" 2 ;;
     *)
@@ -44,16 +49,18 @@ done
 hex() { od -An -tx1 -j "$1" -N "$2" -- "$input" | tr -d ' \n'; }
 
 if [[ $(hex 0 4) == 504b0304 ]]; then
-  fmt=epub
+  fmt=epub need=()
+elif [[ $(hex 0 5) == 255044462d ]]; then # %PDF-
+  fmt=pdf need=(curl qpdf)
 elif [[ $(hex 60 8) == 424f4f4b4d4f4249 ]]; then # BOOKMOBI
-  fmt=mobi
+  fmt=mobi need=(git)
 else
-  die "Not a MOBI or EPUB file: $input"
+  die "Not a MOBI, EPUB or PDF file: $input"
 fi
 
 # Preflight
 missing=()
-required_commands=(file exiftool /usr/bin/python3 strings clamscan)
+required_commands=(file exiftool /usr/bin/python3 strings clamscan "${need[@]}")
 
 for cmd in "${required_commands[@]}"; do
   command -v "$cmd" &>/dev/null || missing+=("$cmd")
@@ -63,15 +70,30 @@ done
 sandbox=(bwrap --die-with-parent --new-session --unshare-net --ro-bind /usr /usr --ro-bind-try /lib /lib --ro-bind-try /lib64 /lib64 --dev /dev --proc /proc)
 "${sandbox[@]}" /usr/bin/true &>/dev/null || missing+=("bwrap (not installed, or can't start a sandbox: check user namespaces)")
 
-if ((extract)) && [[ $fmt == mobi ]]; then
-  ku=${KINDLEUNPACK_DIR:-}
-  [[ -r $ku/lib/kindleunpack.py ]] || missing+=("KindleUnpack (set KINDLEUNPACK_DIR to the cloned repo, or use --no-extract): $clone")
-fi
-
 if ((${#missing[@]})); then
   echo "Missing or unusable dependencies:" >&2
   printf '  - %s\n' "${missing[@]}" >&2
-  die "Install: sudo apt install file binutils clamav libimage-exiftool-perl bubblewrap python3" 127
+  die "Install: sudo apt install file binutils clamav libimage-exiftool-perl bubblewrap python3 curl git qpdf" 127
+fi
+
+# Tools
+mkdir -p "$cache" || exit
+
+if [[ $fmt == pdf ]]; then
+  for f in "${!ds_sha[@]}"; do
+    if [[ ! -f $cache/$f ]]; then
+      curl -fsSL -o "$cache/$f.part" "$ds_url/$f" && mv "$cache/$f.part" "$cache/$f" || die "Download failed: $ds_url/$f"
+    fi
+    sha256sum --quiet -c <<< "${ds_sha[$f]}  $cache/$f" || die "Checksum mismatch, delete it to re-download: $cache/$f"
+  done
+fi
+
+if [[ $fmt == mobi ]]; then
+  ku=$cache/KindleUnpack
+  if [[ ! -d $ku ]]; then
+    git init -q "$ku.part" && git -C "$ku.part" fetch -q --depth 1 "$ku_repo" "$ku_commit" && git -C "$ku.part" checkout -q FETCH_HEAD && mv "$ku.part" "$ku" || die "Clone failed: $ku_repo"
+  fi
+  [[ $(git -C "$ku" rev-parse HEAD) == "$ku_commit" && -z $(git -C "$ku" status --porcelain) ]] || die "Not the pinned commit or modified, delete it to re-clone: $ku"
 fi
 
 # Paths
@@ -79,6 +101,9 @@ input=$(realpath -- "$input") || exit
 report=$(realpath -m -- "${report:-${input%.$fmt}-audit.md}") || exit
 [[ $report -ef $input ]] && die "Report path must not overwrite the input file"
 mkdir -p "$(dirname "$report")" || exit
+
+# Sandbox with the input mounted at /book.FMT
+box=("${sandbox[@]}" --tmpfs /tmp --ro-bind "$input" "/book.$fmt")
 
 # section TITLE CMD...: run CMD and append its output to the report, max 500 lines
 # The output is untrusted: strip control chars, and indent it since it could close a ~~~~ fence
@@ -106,6 +131,7 @@ How to read this:
 - ClamAV FOUND: don't open the file.
 - Structure warnings: corrupt, nonstandard, or deliberately malformed.
 - Scripts, forms, embeds, entities, URLs: can be legit, check the context. Exit status 1 means no matches.
+- PDF keywords like /JS, /JavaScript, /OpenAction, /AA, /Launch, /EmbeddedFile: active or auto-run content, check what it does.
 - Extraction failure: could be DRM, corruption, an unsupported variant, or a possible zip bomb over the size cap.
 
 MD
@@ -118,8 +144,9 @@ section "First 256 bytes" od -Ax -tx1z -N 256 "$input"
 # -o with context, since ebook html can be one giant line
 sus=(grep -aEino '.{0,80}(<script|<iframe|<form|<object|<embed|<!ENTITY|javascript:|on(load|error|click|mouseover)[[:space:]]*=|https?://).{0,80}')
 
-if [[ $fmt == mobi ]]; then
-  section "MOBI structure" /usr/bin/python3 -Iu - "$input" <<'PY'
+case $fmt in
+  mobi)
+    section "MOBI structure" /usr/bin/python3 -Iu - "$input" <<'PY'
 import sys
 
 data = open(sys.argv[1], "rb").read()
@@ -163,12 +190,9 @@ print("EXTH flag:", bool(num(rec + 128) & 0x40))
 if data[exth:exth + 4] == b"EXTH":
     print(f"EXTH block: {num(exth + 4)} bytes, {num(exth + 8)} records")
 PY
-
-  # EPUB entries are deflated, so raw strings only make sense for MOBI
-  section "Strings" strings -a -n 6 "$input"
-  strings -a -n 6 "$input" | section "Suspicious strings" "${sus[@]}"
-else
-  section "EPUB structure" /usr/bin/python3 -Iu - "$input" "$max" <<'PY'
+    ;;
+  epub)
+    section "EPUB structure" /usr/bin/python3 -Iu - "$input" "$max" <<'PY'
 import stat, sys, zipfile
 
 z = zipfile.ZipFile(sys.argv[1])
@@ -200,22 +224,37 @@ bad = z.testzip()
 if bad:
     print("WARNING: bad CRC in", bad)
 PY
+    ;;
+  pdf)
+    section "PDF structure" "${box[@]}" qpdf --check /book.pdf
+    # -e adds %%EOF, after-EOF and entropy stats, but also a line per /CreationDate and /ModDate, which can be hundreds
+    pdfid() { "${box[@]}" --ro-bind "$cache/pdfid.py" /pdfid.py /usr/bin/python3 -I /pdfid.py -e -l /book.pdf | grep -Ev '/(CreationDate|ModDate)$'; }
+    section "PDFiD" pdfid
+    # -O also counts keywords inside object streams, which PDFiD can't see
+    section "pdf-parser stats" "${box[@]}" --ro-bind "$cache/pdf-parser.py" /pdf-parser.py /usr/bin/python3 -I /pdf-parser.py -O -a /book.pdf ;;
+esac
+
+# EPUB entries are deflated, so raw strings are useless there
+if [[ $fmt != epub ]]; then
+  section "Strings" strings -a -n 6 "$input"
+  strings -a -n 6 "$input" | section "Suspicious strings" "${sus[@]}"
 fi
 
 section "ClamAV version" clamscan --version
 section "ClamAV updater" systemctl status clamav-freshclam
 section "ClamAV scan" clamscan -v "$input"
 
-if ((extract)); then
-  work=$(mktemp -d /var/tmp/audit-ebook.XXXXXXXX) || exit
-  trap 'rm -rf "$work"' EXIT
+work=$(mktemp -d /var/tmp/audit-ebook.XXXXXXXX) || exit
+trap 'rm -rf "$work"' EXIT
 
-  mounts=(--tmpfs /tmp --ro-bind "$input" "/book.$fmt" --bind "$work" /out)
-  if [[ $fmt == mobi ]]; then
-    section "KindleUnpack extraction" "${sandbox[@]}" "${mounts[@]}" --ro-bind "$ku" /ku --chdir /ku /usr/bin/python3 -m lib.kindleunpack -d /book.mobi /out
-  else
+out=("${box[@]}" --bind "$work" /out)
+case $fmt in
+  mobi) section "KindleUnpack extraction" "${out[@]}" --ro-bind "$ku" /ku --chdir /ku /usr/bin/python3 -m lib.kindleunpack -d /book.mobi /out ;;
+  # Decompress every stream, so the grep and ClamAV below see inside them
+  pdf) section "qpdf decompression" "${out[@]}" qpdf --qdf --object-streams=disable --decrypt /book.pdf /out/book.pdf ;;
+  epub)
     # zipfile drops absolute and .. path parts, and writes symlink entries as plain files
-    section "Unzip extraction" "${sandbox[@]}" "${mounts[@]}" /usr/bin/python3 -Iu - /book.epub "$max" <<'PY'
+    section "Unzip extraction" "${out[@]}" /usr/bin/python3 -Iu - /book.epub "$max" <<'PY'
 import sys, zipfile
 
 z = zipfile.ZipFile(sys.argv[1])
@@ -223,12 +262,12 @@ if sum(i.file_size for i in z.infolist()) > int(sys.argv[2]):
     sys.exit("Refusing: over the uncompressed size cap, possible zip bomb")
 z.extractall("/out")
 PY
-  fi
-  section "Extracted files" find "$work" -mindepth 1 -ls
-  section "Extracted file types" find "$work" -type f -exec file {} +
-  section "Extracted suspicious content" "${sus[@]}" -r "$work"
-  section "Extracted ClamAV scan" clamscan -r -i "$work"
-fi
+    ;;
+esac
+section "Extracted files" find "$work" -mindepth 1 -ls
+section "Extracted file types" find "$work" -type f -exec file {} +
+section "Extracted suspicious content" "${sus[@]}" -r "$work"
+section "Extracted ClamAV scan" clamscan -r -i "$work"
 
 echo "Report written to: $report"
 echo "VirusTotal lookup: $vt"
