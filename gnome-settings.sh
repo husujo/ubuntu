@@ -12,6 +12,9 @@ gsettings set org.gnome.shell.extensions.tiling-assistant enable-tiling-popup fa
 gsettings set org.gnome.desktop.interface clock-show-weekday true
 gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
 gsettings set org.gnome.desktop.interface show-battery-percentage true
+gsettings set org.gnome.desktop.peripherals.keyboard repeat true
+gsettings set org.gnome.desktop.peripherals.keyboard delay 250
+gsettings set org.gnome.desktop.peripherals.keyboard repeat-interval 25
 gsettings set org.gnome.desktop.input-sources xkb-options "['shift:both_capslock', 'caps:backspace']"
 gsettings set org.gnome.desktop.session idle-delay 600 # screen dim
 gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-battery-timeout 1200 # suspend on battery
