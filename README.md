@@ -102,7 +102,7 @@ addline() { grep -qF "$1" "$2" || echo "$1" >> "$2"; }
 addline 'eval "$(direnv hook bash)"' "$HOME/.bashrc"
 
 
-# vscodium keybindings
+# vscodium keybindings (curl failed to write to output, folder not exist)
 curl -fsSLo ~/.config/VSCodium/User/keybindings.json "https://raw.githubusercontent.com/husujo/ubuntu/main/vscodium-keybindings.json?v=1"
 
 # Bash Aliases
