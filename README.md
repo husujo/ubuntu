@@ -285,6 +285,7 @@ sudo rm /etc/nginx/sites-enabled/*
 curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs | sh
 curl --proto '=https' --tlsv1.2 -fsSL https://bun.com/install | bash
 curl --proto '=https' --tlsv1.2 -fsSL https://astral.sh/uv/install.sh | sh
+curl --proto '=https' --tlsv1.2 -fsSL https://bit.ly/n-install | bash
 
 curl --proto '=https' --tlsv1.2 -fsSL https://fly.io/install.sh | sh
 curl --proto '=https' --tlsv1.2 -fsSL https://tailscale.com/install.sh | sh
