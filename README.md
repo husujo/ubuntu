@@ -16,12 +16,10 @@ echo 'vm.swappiness = 20' | sudo tee -a /etc/sysctl.conf
 ```
 sudo mkdir --parents --mode=0755 /etc/apt/keyrings
 sudo apt update && sudo apt upgrade -y
-sudo apt install -y vim curl git git-filter-repo ripgrep jq neofetch direnv xclip fzf ipcalc wireguard
+sudo apt install -y vim curl git git-filter-repo ripgrep jq neofetch direnv xclip fzf ipcalc wireguard build-essential
 ```
 ```
 sudo apt install -y libfuse2 timeshift openjdk-8-jdk gnome-tweaks gnome-sushi alacarte dconf-editor synaptic flatpak flameshot
-# sudo apt install -y nemo # apt lacking nemo-preview package
-# proprietary drivers
 sudo ubuntu-drivers install
 ```
 
@@ -282,14 +280,6 @@ sudo systemctl disable --now nginx
 sudo rm /etc/nginx/sites-enabled/*
 ```
 
-## postgres (deprecated)
-(local db dev should be spun up with a nix flake and sidecar process or docker, not system-installed constantly running psq cluster.)
-```
-wget --quiet -O - https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo apt-key add -
-sudo sh -c 'echo "deb http://apt.postgresql.org/pub/repos/apt/ $(lsb_release -cs)-pgdg main" >> /etc/apt/sources.list.d/pgdg.list'
-sudo apt update && sudo apt install -y postgresql postgresql-contrib postgresql-17-pgvector postgresql-17-timescaledb
-```
-
 ## app install scripts
 ```
 curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs | sh
@@ -305,13 +295,6 @@ curl --proto '=https' --tlsv1.2 -fsSL https://pi.dev/install.sh | sh
 curl --proto '=https' --tlsv1.2 -fsSL https://microclaw.ai/install.sh | bash
 curl --proto '=https' --tlsv1.2 -fsSL https://claude.ai/install.sh | bash
 curl --proto '=https' --tlsv1.2 -fsSL https://chatgpt.com/codex/install.sh | sh
-```
-
-## cursor
-```
-curl -fsSL https://downloads.cursor.com/keys/anysphere.asc | gpg --dearmor | sudo tee /etc/apt/keyrings/cursor.gpg > /dev/null
-echo "deb [arch=amd64,arm64 signed-by=/etc/apt/keyrings/cursor.gpg] https://downloads.cursor.com/aptrepo stable main" | sudo tee /etc/apt/sources.list.d/cursor.list > /dev/null
-sudo apt update && sudo apt install -y cursor
 ```
 
 ## Nix package manager
@@ -348,6 +331,22 @@ sudo ufw route allow in on virbr0 comment 'VM -> internet forwarding'
 sudo ufw route allow out on virbr0 comment 'VM -> internet forwarding (return path)'
 ```
 
+
+## postgres (deprecated)
+(local db dev should be spun up with a nix flake and sidecar process or docker, not system-installed constantly running psq cluster.)
+```
+wget --quiet -O - https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo apt-key add -
+sudo sh -c 'echo "deb http://apt.postgresql.org/pub/repos/apt/ $(lsb_release -cs)-pgdg main" >> /etc/apt/sources.list.d/pgdg.list'
+sudo apt update && sudo apt install -y postgresql postgresql-contrib postgresql-17-pgvector postgresql-17-timescaledb
+```
+
+## cursor
+```
+curl -fsSL https://downloads.cursor.com/keys/anysphere.asc | gpg --dearmor | sudo tee /etc/apt/keyrings/cursor.gpg > /dev/null
+echo "deb [arch=amd64,arm64 signed-by=/etc/apt/keyrings/cursor.gpg] https://downloads.cursor.com/aptrepo stable main" | sudo tee /etc/apt/sources.list.d/cursor.list > /dev/null
+sudo apt update && sudo apt install -y cursor
+```
+
 # Optional
 
 ## SSH
@@ -357,7 +356,7 @@ sudo apt install -y openssh-server
 
 ## MSI keyboard backlight
 ```
-sudo apt install -y git build-essential libudev-dev acpitool
+sudo apt install -y libudev-dev acpitool
 git clone https://github.com/Koromix/rygel.git && cd rygel
 ./bootstrap.sh && ./felix -pFast meestic && cd
 sudo cp ~/rygel/bin/Fast/meestic /bin/
