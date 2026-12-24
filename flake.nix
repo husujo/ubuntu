@@ -12,7 +12,7 @@
       pkgs = import nixpkgs { inherit system; config.allowUnfree = true; };
 
       cliTools = with pkgs; [
-        # nixfmt
+        nixfmt
         # nixd
         # kubectl
         # kubectx
@@ -25,12 +25,12 @@
         # flyctl
         # s3cmd
         # rclone
-        gh
-        gitleaks
+        # gh
+        # gitleaks
         # ngrok
         # rustup
-        bun
-        uv
+        # bun
+        # uv
         # nodejs_26
         # expect
         # yamllint
