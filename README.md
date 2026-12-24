@@ -256,7 +256,7 @@ sudo apt update && sudo apt install -y openvpn3
 ## docker
 ```
 # try the snap (nix doesn't work)
-sudo apt install build-essential gnupg lsb-release
+sudo apt install gnupg lsb-release
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
 sudo apt update && sudo apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin uidmap docker-ce-rootless-extras
@@ -357,7 +357,7 @@ sudo apt install -y openssh-server
 
 ## MSI keyboard backlight
 ```
-sudo apt install -y libudev-dev acpitool
+sudo apt install -y libudev-dev acpitool build-essential
 git clone https://github.com/Koromix/rygel.git && cd rygel
 ./bootstrap.sh && ./felix -pFast meestic && cd
 sudo cp ~/rygel/bin/Fast/meestic /bin/
