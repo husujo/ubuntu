@@ -16,7 +16,7 @@ echo 'vm.swappiness = 20' | sudo tee -a /etc/sysctl.conf
 ```
 sudo mkdir --parents --mode=0755 /etc/apt/keyrings
 sudo apt update && sudo apt upgrade -y
-sudo apt install -y vim curl git git-filter-repo ripgrep jq neofetch direnv xclip fzf ipcalc wireguard build-essential
+sudo apt install -y vim curl git git-filter-repo ripgrep jq neofetch direnv xclip fzf ipcalc wireguard
 ```
 ```
 sudo apt install -y libfuse2 timeshift openjdk-8-jdk gnome-tweaks gnome-sushi alacarte dconf-editor synaptic flatpak flameshot
@@ -256,7 +256,7 @@ sudo apt update && sudo apt install -y openvpn3
 ## docker
 ```
 # try the snap (nix doesn't work)
-sudo apt install gnupg lsb-release
+sudo apt install build-essential gnupg lsb-release
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
 sudo apt update && sudo apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin uidmap docker-ce-rootless-extras
