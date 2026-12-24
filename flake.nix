@@ -24,19 +24,17 @@
         # doctl
         # flyctl
         # s3cmd
-        # opencode
-        # gemini-cli
-        rclone
+        # rclone
         gh
         gitleaks
-        ngrok
-        rustup
+        # ngrok
+        # rustup
         bun
-        # nodejs_24
+        uv
+        # nodejs_26
         # expect
         # yamllint
         # yq
-        ripgrep
         # ollama-cuda (doesn't work)
         # <other>.packages.${system}.<name>
       ];
