@@ -36,6 +36,8 @@
         # yamllint
         # yq
         # ollama-cuda (doesn't work)
+        # pi-coding-agent
+        # claude-code
         # <other>.packages.${system}.<name>
       ];
     in {
